@@ -1,0 +1,95 @@
+﻿@* @page "/recipe/{id:int}"
+@using TastyTable2.Models
+@inject TastyTable2.Services.RecipeService RecipeService
+
+<h3 class="text-success mt-4">@recipe?.Title</h3>
+
+@if (recipe == null)
+{
+    <p class="text-warning">Loading recipe...</p>
+}
+else
+{
+    <div class="card shadow-sm p-4">
+        <img src="@recipe.ImageUrl" class="img-fluid mb-3" style="max-height: 300px; object-fit: cover;" alt="@recipe.Title" />
+
+        <p><strong>Description:</strong> @recipe.Description</p>
+        <p><strong>Ingredients:</strong><br /> @recipe.Ingredients</p>
+        <p><strong>Instructions:</strong><br /> @recipe.Instructions</p>
+        <p><strong>Category:</strong> @recipe.Category?.Name</p>
+        <p><strong>Posted on:</strong> @recipe.CreatedAt.ToShortDateString()</p>
+    </div>
+}
+
+@code {
+    [Parameter] public int id { get; set; }
+
+    private Recipe? recipe;
+
+    protected override async Task OnInitializedAsync()
+    {
+        recipe = await RecipeService.GetRecipeByIdAsync(id);
+    }
+} *@
+
+@page "/recipe/{RecipeId:int}"
+
+@using TastyTable2.Models
+@using TastyTable2.Services
+@inject RecipeService RecipeService
+
+
+<h3 class="text-success">@recipe?.Title</h3>
+
+@if (recipe == null)
+{
+    <p>Loading recipe...</p>
+}
+else
+{
+    @* <div class="card shadow p-4">
+        <img src="@recipe.ImageUrl" alt="@recipe.Title" class="img-fluid mb-3" style="max-height: 300px; object-fit: contain;" />
+        <p><strong>Description:</strong> @recipe.Description</p>
+        <p><strong>Ingredients:</strong> @recipe.Ingredients</p>
+        <p><strong>Instructions:</strong> @recipe.Instructions</p>
+        <p><strong>Category:</strong> @recipe.Category?.Name</p> 
+    </div> *@
+    <div class="card shadow p-4">
+    <img src="@recipe.ImageUrl" alt="@recipe.Title" class="img-fluid mb-3" style="max-height: 300px; object-fit: contain;" />
+
+    <p><strong>Description:</strong> @recipe.Description</p>
+
+    <p><strong>Ingredients:</strong></p>
+    <ul>
+        @foreach (var ingredient in recipe.Ingredients.Split(new[] { '\n', ',', ';' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            <li>@ingredient.Trim()</li>
+        }
+    </ul>
+
+    <p><strong>Instructions:</strong></p>
+    <ol>
+        @foreach (var step in recipe.Instructions.Split(new[] { '\n', '.', ';' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            <li>@step.Trim()</li>
+        }
+    </ol>
+
+    @* <p><strong>Category:</strong> @recipe.Category?.Name</p> *@
+</div>
+
+}
+
+@code {
+    [Parameter]
+    public int RecipeId { get; set; }
+
+    private Recipe recipe;
+
+    protected override async Task OnInitializedAsync()
+    {
+        recipe = await RecipeService.GetRecipeByIdAsync(RecipeId);
+    }
+}
+
+

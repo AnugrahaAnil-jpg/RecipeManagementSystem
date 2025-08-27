@@ -1,0 +1,319 @@
+﻿@* @page "/add-recipe"
+@using TastyTable2.Models
+@inject TastyTable2.Services.RecipeService RecipeService
+@attribute [Authorize]
+@inject AuthenticationStateProvider AuthStateProvider
+
+
+
+
+<h3 class="text-success">Submit a New Recipe</h3>
+
+<EditForm Model="@recipe" OnValidSubmit="SubmitRecipe">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="mb-3">
+        <label>Title:</label>
+        <InputText class="form-control" @bind-Value="recipe.Title" />
+    </div>
+
+    <div class="mb-3">
+        <label>Description:</label>
+        <InputTextArea class="form-control" @bind-Value="recipe.Description" />
+    </div>
+
+    <div class="mb-3">
+        <label>Ingredients:</label>
+        <InputTextArea class="form-control" @bind-Value="recipe.Ingredients" />
+    </div>
+
+    <div class="mb-3">
+        <label>Instructions:</label>
+        <InputTextArea class="form-control" @bind-Value="recipe.Instructions" />
+    </div>
+
+    <div class="mb-3">
+        <label>Image URL:</label>
+        <InputText class="form-control" @bind-Value="recipe.ImageUrl" />
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(recipe.ImageUrl))
+    {
+        <div class="mb-3">
+            <label>Image Preview:</label><br />
+            <img src="@recipe.ImageUrl"
+                 alt="Preview"
+                 class="img-thumbnail"
+                 style="max-height: 200px; object-fit: contain;" />
+        </div>
+    }
+
+    <div class="mb-3">
+        <label>Category:</label>
+        <InputSelect class="form-control" @bind-Value="recipe.CategoryId">
+            <option value="">-- Select Category --</option>
+            @foreach (var cat in categories)
+            {
+                <option value="@cat.Id">@cat.Name</option>
+            }
+        </InputSelect>
+    </div>
+
+    <button class="btn btn-primary" type="submit">Submit Recipe</button>
+</EditForm>
+
+@if (!string.IsNullOrEmpty(statusMessage))
+{
+    <p class="text-success mt-2">@statusMessage</p>
+}
+
+@code {
+    private Recipe recipe = new Recipe();
+    private List<RecipeCategory> categories = new();
+    private string statusMessage;
+    private Recipe newRecipe = new Recipe();
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        categories = await RecipeService.GetCategoriesAsync();
+    }
+
+    private async Task SubmitRecipe()
+    {
+        try
+        {
+            await RecipeService.AddRecipeAsync(recipe);
+            statusMessage = "✅ Recipe submitted successfully!";
+            recipe = new Recipe();
+        }
+        catch (Exception ex)
+        {
+            statusMessage = $"❌ Error: {ex.InnerException?.Message ?? ex.Message}";
+        }
+    }
+
+    private async Task AddRecipeAsync()
+    {
+        try
+        {
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            var user = authState.User;
+
+            if (user.Identity.IsAuthenticated)
+            {
+                var userId = user.FindFirst(c => c.Type == "sub" || c.Type.EndsWith("nameidentifier"))?.Value;
+
+                if (!string.IsNullOrEmpty(userId))
+                {
+                    newRecipe.UserId = userId; // ✅ Assign current user ID
+                    await RecipeService.AddRecipeAsync(newRecipe);
+
+                    statusMessage = "✅ Recipe added successfully!";
+                    newRecipe = new Recipe(); // Clear the form
+                }
+                else
+                {
+                    statusMessage = "❌ User ID could not be found.";
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            statusMessage = $"❌ Error: {ex.Message}";
+        }
+    }
+
+}
+
+
+@* @page "/add-recipe"
+@using TastyTable2.Models
+@inject TastyTable2.Services.RecipeService RecipeService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@attribute [Authorize]
+
+<h3 class="text-success">Add Your Recipe</h3>
+
+@if (!string.IsNullOrEmpty(statusMessage))
+{
+    <div class="alert alert-info mt-2">@statusMessage</div>
+}
+
+<div class="card shadow p-4 mt-4">
+    <EditForm Model="@recipe" OnValidSubmit="@SubmitRecipe">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="mb-3">
+            <label class="form-label">Title</label>
+            <InputText class="form-control" @bind-Value="recipe.Title" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Description</label>
+            <InputTextArea class="form-control" @bind-Value="recipe.Description" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Ingredients</label>
+            <InputTextArea class="form-control" @bind-Value="recipe.Ingredients" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Instructions</label>
+            <InputTextArea class="form-control" @bind-Value="recipe.Instructions" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Image URL</label>
+            <InputText class="form-control" @bind-Value="recipe.ImageUrl" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Category ID</label>
+            <InputNumber class="form-control" @bind-Value="recipe.CategoryId" />
+        </div>
+
+        <button class="btn btn-success" type="submit">Submit Recipe</button>
+    </EditForm>
+</div>
+
++
+
+@code {
+    private Recipe recipe = new();
+    private string statusMessage = "";
+
+    private async Task SubmitRecipe()
+    {
+        try
+        {
+            var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            var user = authState.User;
+
+            if (user.Identity?.IsAuthenticated ?? false)
+            {
+                recipe.UserId = user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            }
+
+            // recipe.CreatedAt = DateTime.Now;
+            recipe.IsApproved = false; // optional: mark unapproved until admin approves
+
+            await RecipeService.AddRecipeAsync(recipe);
+            statusMessage = "✅ Recipe submitted successfully!";
+            recipe = new Recipe(); // Reset form
+        }
+        catch (Exception ex)
+        {
+            statusMessage = $"❌ Error: {ex.InnerException?.Message ?? ex.Message}";
+        }
+    }
+} *@
+@page "/add-recipe"
+@attribute [Authorize]
+
+@using TastyTable2.Models
+@inject TastyTable2.Services.RecipeService RecipeService
+@inject AuthenticationStateProvider AuthStateProvider
+
+<h3 class="text-success">Submit a New Recipe</h3>
+
+<EditForm Model="@recipe" OnValidSubmit="SubmitRecipe">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="mb-3">
+        <label>Title:</label>
+        <InputText class="form-control" @bind-Value="recipe.Title" />
+    </div>
+
+    <div class="mb-3">
+        <label>Description:</label>
+        <InputTextArea class="form-control" @bind-Value="recipe.Description" />
+    </div>
+
+    <div class="mb-3">
+        <label>Ingredients:</label>
+        <InputTextArea class="form-control" @bind-Value="recipe.Ingredients" />
+    </div>
+
+    <div class="mb-3">
+        <label>Instructions:</label>
+        <InputTextArea class="form-control" @bind-Value="recipe.Instructions" />
+    </div>
+
+    <div class="mb-3">
+        <label>Image URL:</label>
+        <InputText class="form-control" @bind-Value="recipe.ImageUrl" />
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(recipe.ImageUrl))
+    {
+        <div class="mb-3">
+            <label>Image Preview:</label><br />
+            <img src="@recipe.ImageUrl"
+                 alt="Preview"
+                 class="img-thumbnail"
+                 style="max-height: 200px; object-fit: contain;" />
+        </div>
+    }
+
+    <div class="mb-3">
+        <label>Category:</label>
+        <InputSelect class="form-control" @bind-Value="recipe.CategoryId">
+            <option value="">-- Select Category --</option>
+            @foreach (var cat in categories)
+            {
+                <option value="@cat.Id">@cat.Name</option>
+            }
+        </InputSelect>
+    </div>
+
+    <button class="btn btn-primary" type="submit">Submit Recipe</button>
+</EditForm>
+
+@if (!string.IsNullOrEmpty(statusMessage))
+{
+    <p class="text-success mt-2">@statusMessage</p>
+}
+
+@code {
+    private Recipe recipe = new();
+    private List<RecipeCategory> categories = new();
+    private string statusMessage = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        categories = await RecipeService.GetCategoriesAsync();
+    }
+
+    private async Task SubmitRecipe()
+    {
+        try
+        {
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            var user = authState.User;
+            var userId = user.FindFirst(c => c.Type == "sub" || c.Type.EndsWith("nameidentifier"))?.Value;
+
+            if (!string.IsNullOrEmpty(userId))
+            {
+                recipe.UserId = userId;
+                recipe.IsApproved = false; // Optional: mark as pending approval
+                await RecipeService.AddRecipeAsync(recipe);
+                statusMessage = "✅ Recipe submitted successfully!";
+                recipe = new Recipe(); // Clear form
+            }
+            else
+            {
+                statusMessage = "❌ Could not determine logged-in user.";
+            }
+        }
+        catch (Exception ex)
+        {
+            statusMessage = $"❌ Error: {ex.InnerException?.Message ?? ex.Message}";
+        }
+    }
+}
+

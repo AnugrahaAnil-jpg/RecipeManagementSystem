@@ -1,0 +1,60 @@
+﻿@page "/category/{CategoryId:int}"
+
+@using TastyTable2.Models
+@using TastyTable2.Services
+@inject RecipeService RecipeService
+@inject CategoryService CategoryService
+
+
+
+<h3 class="text-success">@categoryTitle Recipes</h3>
+
+@if (recipes == null)
+{
+    <p>Loading recipes...</p>
+}
+else if (!recipes.Any())
+{
+    <p>No recipes found in this category.</p>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-3 g-4 mt-3">
+        @foreach (var recipe in recipes)
+        {
+            <div class="col">
+                <div class="card h-100 shadow-sm border-0 recipe-hover">
+                    <img src="@recipe.ImageUrl" class="card-img-top" alt="@recipe.Title"
+                         style="height: 200px; object-fit: contain;" />
+                    <div class="card-body text-center">
+                        <h5 class="card-title">@recipe.Title</h5>
+                        <a href="/recipe/@recipe.Id" class="btn btn-outline-success mt-2">View Recipe</a>
+                    </div>
+                </div>
+            </div>
+        }
+
+
+     
+        
+
+
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int CategoryId { get; set; }
+
+    private List<Recipe> recipes;
+    private string categoryTitle;
+
+    protected override async Task OnInitializedAsync()
+    {
+        recipes = await RecipeService.GetRecipesByCategoryIdAsync(CategoryId);
+
+        var category = await CategoryService.GetCategoryByIdAsync(CategoryId);
+        categoryTitle = category?.Name ?? "Category";
+    }
+}
+

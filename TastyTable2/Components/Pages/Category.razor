@@ -1,0 +1,304 @@
+﻿@* @page "/category"
+@attribute [Authorize(Roles = "Admin")]
+
+@using Microsoft.AspNetCore.Authorization
+@using TastyTable2.Models
+@using TastyTable2.Services
+@inject CategoryService CategoryService
+
+<h3 class="text-success">Manage Recipe Categories</h3>
+
+
+<h5 class="text-primary">Add New Category</h5>
+<EditForm Model="@newCategory" OnValidSubmit="AddCategory">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="mb-3">
+        <label>Name:</label>
+        <InputText class="form-control" @bind-Value="newCategory.Name" />
+    </div>
+
+    <div class="mb-3">
+        <label>Image URL:</label>
+        <InputText class="form-control" @bind-Value="newCategory.ImageUrl" />
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(newCategory.ImageUrl))
+    {
+        <div class="mb-3">
+            <label>Image Preview:</label><br />
+            <img src="@newCategory.ImageUrl" alt="Preview" class="img-thumbnail" style="max-height: 200px;" />
+        </div>
+    }
+
+    <button class="btn btn-success" type="submit">Add Category</button>
+</EditForm>
+
+<hr class="my-4" />
+
+
+<h5 class="text-primary">Edit Existing Category</h5>
+
+@if (categories == null)
+{
+    <p>Loading categories...</p>
+}
+else if (categories.Count == 0)
+{
+    <p class="text-muted">No categories available.</p>
+}
+else
+{
+    <div class="mb-3">
+        <label>Select Category to Edit:</label>
+        <select class="form-select" @onchange="OnCategorySelect">
+            <option disabled selected value="">-- Select a Category --</option>
+            @foreach (var cat in categories)
+            {
+                <option value="@cat.Id">@cat.Name</option>
+            }
+        </select>
+    </div>
+
+    @if (selectedCategory != null)
+    {
+        <EditForm Model="@selectedCategory" OnValidSubmit="UpdateCategory">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="mb-3">
+                <label>Edit Name:</label>
+                <InputText class="form-control" @bind-Value="selectedCategory.Name" />
+            </div>
+
+            <div class="mb-3">
+                <label>Edit Image URL:</label>
+                <InputText class="form-control" @bind-Value="selectedCategory.ImageUrl" />
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(selectedCategory.ImageUrl))
+            {
+                <div class="mb-3">
+                    <label>Image Preview:</label><br />
+                    <img src="@selectedCategory.ImageUrl" alt="Preview" class="img-thumbnail" style="max-height: 200px;" />
+                </div>
+            }
+
+            <button class="btn btn-warning" type="submit">Update Category</button>
+        </EditForm>
+    }
+}
+
+@if (!string.IsNullOrEmpty(statusMessage))
+{
+    <p class="mt-3 fw-bold text-info">@statusMessage</p>
+}
+
+@code {
+    private RecipeCategory newCategory = new RecipeCategory();
+    private RecipeCategory selectedCategory;
+    private List<RecipeCategory> categories;
+    private string statusMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        categories = await CategoryService.GetAllCategoriesAsync();
+    }
+
+    private async Task AddCategory()
+    {
+        try
+        {
+            await CategoryService.AddCategoryAsync(newCategory);
+            statusMessage = $"✅ Category '{newCategory.Name}' added successfully!";
+            newCategory = new RecipeCategory();
+            categories = await CategoryService.GetAllCategoriesAsync();
+        }
+        catch (Exception ex)
+        {
+            statusMessage = $"❌ Error: {ex.InnerException?.Message ?? ex.Message}";
+        }
+    }
+
+    private async Task UpdateCategory()
+    {
+        try
+        {
+            await CategoryService.UpdateCategoryAsync(selectedCategory);
+            statusMessage = $"✅ Category '{selectedCategory.Name}' updated successfully!";
+            categories = await CategoryService.GetAllCategoriesAsync(); // Refresh list
+        }
+        catch (Exception ex)
+        {
+            statusMessage = $"❌ Error updating category: {ex.Message}";
+        }
+    }
+
+    private async Task OnCategorySelect(ChangeEventArgs e)
+    {
+        var selectedId = int.Parse(e.Value.ToString());
+        selectedCategory = categories.FirstOrDefault(c => c.Id == selectedId);
+    }
+} *@
+
+@page "/category"
+@attribute [Authorize(Roles = "Admin")]
+
+@using Microsoft.AspNetCore.Authorization
+@using TastyTable2.Models
+@using TastyTable2.Services
+@inject CategoryService CategoryService
+
+<div class="container mt-4">
+    <h2 class="text-success fw-bold mb-4">🛠️ Manage Recipe Categories</h2>
+
+    <!-- Add Category Card -->
+    <div class="card shadow-sm border-0 mb-5">
+        <div class="card-header bg-success text-white fw-semibold">
+            ➕ Add New Category
+        </div>
+        <div class="card-body">
+            <EditForm Model="@newCategory" OnValidSubmit="AddCategory">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Name</label>
+                        <InputText class="form-control" @bind-Value="newCategory.Name" />
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Image URL</label>
+                        <InputText class="form-control" @bind-Value="newCategory.ImageUrl" />
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(newCategory.ImageUrl))
+                {
+                    <div class="mb-3">
+                        <label class="form-label">Image Preview</label><br />
+                        <img src="@newCategory.ImageUrl" alt="Preview" class="img-thumbnail shadow-sm" style="max-height: 200px;" />
+                    </div>
+                }
+
+                <button class="btn btn-success px-4">Add Category</button>
+            </EditForm>
+        </div>
+    </div>
+
+    <!-- Edit Category Card -->
+    <div class="card shadow-sm border-0 mb-3">
+        <div class="card-header bg-primary text-white fw-semibold">
+            ✏️ Edit Existing Category
+        </div>
+        <div class="card-body">
+            @if (categories == null)
+            {
+                <p>Loading categories...</p>
+            }
+            else if (categories.Count == 0)
+            {
+                <p class="text-muted">No categories available.</p>
+            }
+            else
+            {
+                <div class="mb-4">
+                    <label class="form-label">Select Category to Edit:</label>
+                    <select class="form-select" @onchange="OnCategorySelect">
+                        <option disabled selected value="">-- Select a Category --</option>
+                        @foreach (var cat in categories)
+                        {
+                            <option value="@cat.Id">@cat.Name</option>
+                        }
+                    </select>
+                </div>
+
+                @if (selectedCategory != null)
+                {
+                    <EditForm Model="@selectedCategory" OnValidSubmit="UpdateCategory">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary />
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Edit Name</label>
+                                <InputText class="form-control" @bind-Value="selectedCategory.Name" />
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Edit Image URL</label>
+                                <InputText class="form-control" @bind-Value="selectedCategory.ImageUrl" />
+                            </div>
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(selectedCategory.ImageUrl))
+                        {
+                            <div class="mb-3">
+                                <label class="form-label">Image Preview</label><br />
+                                <img src="@selectedCategory.ImageUrl" alt="Preview" class="img-thumbnail shadow-sm" style="max-height: 200px;" />
+                            </div>
+                        }
+
+                        <button class="btn btn-warning px-4">Update Category</button>
+                    </EditForm>
+                }
+            }
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(statusMessage))
+    {
+        <div class="alert alert-info mt-3 fw-semibold shadow-sm">@statusMessage</div>
+    }
+</div>
+
+@code {
+    private RecipeCategory newCategory = new RecipeCategory();
+    private RecipeCategory selectedCategory;
+    private List<RecipeCategory> categories;
+    private string statusMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        categories = await CategoryService.GetAllCategoriesAsync();
+    }
+
+    private async Task AddCategory()
+    {
+        try
+        {
+            await CategoryService.AddCategoryAsync(newCategory);
+            statusMessage = $"✅ Category '{newCategory.Name}' added successfully!";
+            newCategory = new RecipeCategory();
+            categories = await CategoryService.GetAllCategoriesAsync();
+        }
+        catch (Exception ex)
+        {
+            statusMessage = $"❌ Error: {ex.InnerException?.Message ?? ex.Message}";
+        }
+    }
+
+    private async Task UpdateCategory()
+    {
+        try
+        {
+            await CategoryService.UpdateCategoryAsync(selectedCategory);
+            statusMessage = $"✅ Category '{selectedCategory.Name}' updated successfully!";
+            categories = await CategoryService.GetAllCategoriesAsync();
+        }
+        catch (Exception ex)
+        {
+            statusMessage = $"❌ Error updating category: {ex.Message}";
+        }
+    }
+
+    private async Task OnCategorySelect(ChangeEventArgs e)
+    {
+        var selectedId = int.Parse(e.Value.ToString());
+        selectedCategory = categories.FirstOrDefault(c => c.Id == selectedId);
+    }
+}
+
+

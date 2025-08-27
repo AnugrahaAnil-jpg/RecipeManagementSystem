@@ -1,0 +1,23 @@
+﻿# Build artifacts
+bin/
+obj/
+
+# Visual Studio settings
+.vs/
+*.user
+*.suo
+
+# Database files
+*.mdf
+*.ldf
+
+# Publish output
+/publish/
+/wwwroot/dist/
+
+# Logs
+*.log
+
+# Secrets
+appsettings.Development.json
+secrets.json

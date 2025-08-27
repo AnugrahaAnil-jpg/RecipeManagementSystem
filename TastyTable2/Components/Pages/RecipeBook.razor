@@ -1,0 +1,186 @@
+﻿@* @page "/recipebook"
+@using TastyTable2.Models
+@inject TastyTable2.Services.CategoryService CategoryService
+
+<h2 class="text-success mt-4">Explore Recipes by Category</h2>
+<p class="text-muted">From energizing breakfasts to indulgent desserts — all in one place!</p>
+
+@if (categories == null)
+{
+    <p><em>Loading categories...</em></p>
+}
+else if (categories.Count == 0)
+{
+    <p class="text-warning">No recipe categories available.</p>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-3 g-4 mt-3">
+        @foreach (var category in categories)
+        {
+            <div class="col">
+                <div class="glass-card card h-100 border-0">
+                    <img src="@category.ImageUrl" class="card-img-top" alt="@category.Name" style="height: 200px; object-fit: cover; border-radius: 12px 12px 0 0;" />
+                    <div class="card-body text-center">
+                        <h5 class="card-title">@category.Name</h5> *@
+                        @* You can add a View Recipes button here if needed *@
+@*                     </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<style>
+    .glass-card {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 16px;
+        box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+        transition: transform 0.3s ease;
+    }
+
+        .glass-card:hover {
+            transform: scale(1.02);
+            box-shadow: 0 8px 40px rgba(0, 0, 0, 0.2);
+        }
+
+    .card-title {
+        font-weight: 600;
+        color: #333;
+    }
+
+    body {
+        background: linear-gradient(to right top, #e6f7ff, #f5e6ff); /* soft background */ *@
+    @* } *@
+@* </style>
+
+@code {
+    private List<RecipeCategory> categories;
+
+    protected override async Task OnInitializedAsync()
+    {
+        categories = await CategoryService.GetAllCategoriesAsync();
+    }
+} *@
+
+
+@* @page "/recipebook"
+@using TastyTable2.Models
+@inject NavigationManager NavManager
+@inject TastyTable2.Services.CategoryService CategoryService
+
+<h2 class="text-success mt-4">Explore Recipes by Category</h2>
+<p class="text-muted">Click a category to view its recipes.</p>
+
+@if (categories == null)
+{
+    <p><em>Loading...</em></p>
+}
+else if (!categories.Any())
+{
+    <p class="text-warning">No categories available.</p>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-3 g-4 mt-3">
+        @foreach (var category in categories)
+        {
+            <div class="col">
+                <div class="card h-100 shadow-sm border-0 recipe-card" @onclick="@(() => NavigateToCategory(category.Id))" style="cursor: pointer;">
+                    <img src="@category.ImageUrl" class="card-img-top" alt="@category.Name" style="height: 200px; object-fit: contain;" />
+                    <div class="card-body text-center">
+                        <h5 class="card-title">@category.Name</h5>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<RecipeCategory> categories;
+
+    protected override async Task OnInitializedAsync()
+    {
+        categories = await CategoryService.GetAllCategoriesAsync();
+    }
+
+    private void NavigateToCategory(int categoryId)
+    {
+        NavManager.NavigateTo($"/category/{categoryId}");
+    }
+} *@
+
+@page "/recipebook"
+@using TastyTable2.Models
+@inject NavigationManager NavManager
+@inject TastyTable2.Services.CategoryService CategoryService
+
+<h2 class="text-success mt-4">Explore Recipes by Category</h2>
+<p class="text-muted">Click a category to view its recipes.</p>
+
+@if (categories == null)
+{
+    <p><em>Loading...</em></p>
+}
+else if (!categories.Any())
+{
+    <p class="text-warning">No categories available.</p>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-3 g-4 mt-3">
+        @foreach (var category in categories)
+        {
+            <div class="col">
+                <div class="card h-100 shadow-sm border-0 glass-card recipe-card"
+                     @onclick="@(() => NavigateToCategory(category.Id))" style="cursor: pointer;">
+                    <img src="@category.ImageUrl" class="card-img-top" alt="@category.Name" style="height: 200px; object-fit: contain;" />
+                    <div class="card-body text-center">
+                        <h5 class="card-title">@category.Name</h5>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<RecipeCategory> categories;
+
+    protected override async Task OnInitializedAsync()
+    {
+        categories = await CategoryService.GetAllCategoriesAsync();
+    }
+
+    private void NavigateToCategory(int categoryId)
+    {
+        NavManager.NavigateTo($"/category/{categoryId}");
+    }
+}
+
+<style>
+    body {
+        background: linear-gradient(135deg, #fff, #fff);
+        background-attachment: fixed;
+        min-height: 100vh;
+    }
+
+    .glass-card {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 15px;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+        transition: transform 0.3s ease;
+    }
+
+        .glass-card:hover {
+            transform: scale(1.03);
+        }
+</style>
+

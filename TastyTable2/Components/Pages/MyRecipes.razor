@@ -1,0 +1,187 @@
+﻿@* @page "/myrecipes"
+@attribute [Authorize]
+
+@using Microsoft.AspNetCore.Components.Authorization
+@using TastyTable2.Models
+@using TastyTable2.Services
+@inject RecipeService RecipeService
+@inject AuthenticationStateProvider AuthStateProvider
+
+<h3 class="text-success">My Recipes</h3>
+
+@if (recipes == null)
+{
+    <p>Loading your recipes...</p>
+}
+else if (recipes.Count == 0)
+{
+    <p class="text-muted">You haven’t added any recipes yet.</p>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-3 g-4 mt-3">
+        @foreach (var recipe in recipes)
+        {
+            <div class="col">
+                <div class="card h-100 shadow-sm border-0">
+                    <img src="@recipe.ImageUrl" class="card-img-top" alt="@recipe.Title" style="height: 200px; object-fit: cover;" />
+                    <div class="card-body text-center">
+                        <h5 class="card-title">@recipe.Title</h5>
+                        <a class="btn btn-outline-primary btn-sm" href="/recipe/@recipe.Id">View Recipe</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<Recipe> recipes;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        if (user.Identity.IsAuthenticated)
+        {
+            var userId = user.FindFirst(c => c.Type == "sub" || c.Type.EndsWith("nameidentifier"))?.Value;
+            recipes = await RecipeService.GetRecipesByUserIdAsync(userId);
+        }
+    }
+} *@
+
+@page "/myrecipes"
+@attribute [Authorize]
+
+@using Microsoft.AspNetCore.Components.Authorization
+@using TastyTable2.Models
+@using TastyTable2.Services
+@inject RecipeService RecipeService
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IJSRuntime JS
+
+
+<h3 class="text-success">My Recipes</h3>
+
+@if (recipes == null)
+{
+    <p>Loading your recipes...</p>
+}
+else if (recipes.Count == 0)
+{
+    <p class="text-muted">You haven’t added any recipes yet.</p>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-3 g-4 mt-3">
+        @foreach (var recipe in recipes)
+        {
+            <div class="col">
+                <div class="card h-100 shadow-sm border-0 p-3">
+
+                    @if (editingRecipeId == recipe.Id)
+                    {
+                        <EditForm Model="@recipe" OnValidSubmit="() => UpdateRecipe(recipe)">
+                            <DataAnnotationsValidator />
+                            <ValidationSummary />
+
+                            <InputText class="form-control mb-2" @bind-Value="recipe.Title" placeholder="Title" />
+                            <InputTextArea class="form-control mb-2" @bind-Value="recipe.Description" placeholder="Description" />
+                            <InputTextArea class="form-control mb-2" @bind-Value="recipe.Ingredients" placeholder="Ingredients" />
+                            <InputTextArea class="form-control mb-2" @bind-Value="recipe.Instructions" placeholder="Instructions" />
+                            <InputText class="form-control mb-2" @bind-Value="recipe.ImageUrl" placeholder="Image URL" />
+
+                            @if (!string.IsNullOrWhiteSpace(recipe.ImageUrl))
+                            {
+                                <img src="@recipe.ImageUrl" class="img-thumbnail mb-2" style="max-height:200px" />
+                            }
+
+                            <button class="btn btn-success me-2" type="submit">Update</button>
+                            <button class="btn btn-secondary" type="button" @onclick="CancelEdit">Cancel</button>
+                        </EditForm>
+                    }
+                    else
+                    {
+                        <img src="@recipe.ImageUrl" class="card-img-top" alt="@recipe.Title" style="height: 200px; object-fit: cover;" />
+                        <div class="card-body text-center">
+                            <h5 class="card-title">@recipe.Title</h5>
+                            <p class="text-muted">@recipe.Description</p>
+                            <a class="btn btn-outline-primary btn-sm me-2" href="/recipe/@recipe.Id">View</a>
+                            <button class="btn btn-outline-success btn-sm" @onclick="() => EditRecipe(recipe.Id)">Edit</button>
+                            <button class="btn btn-outline-danger btn-sm"
+                                    @onclick="() => ConfirmAndDelete(recipe.Id, recipe.Title)">
+                                Delete
+                            </button>
+                            @* <button class="btn btn-outline-danger btn-sm" @onclick="() => DeleteRecipe(recipe.Id)">Delete</button> *@
+
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<Recipe> recipes;
+    private int? editingRecipeId = null;
+    private string statusMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadUserRecipes();
+    }
+
+    private async Task LoadUserRecipes()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        if (user.Identity.IsAuthenticated)
+        {
+            var userId = user.FindFirst(c => c.Type == "sub" || c.Type.EndsWith("nameidentifier"))?.Value;
+            recipes = await RecipeService.GetRecipesByUserIdAsync(userId);
+        }
+    }
+
+    private void EditRecipe(int recipeId)
+    {
+        editingRecipeId = recipeId;
+    }
+
+    private void CancelEdit()
+    {
+        editingRecipeId = null;
+    }
+
+    private async Task UpdateRecipe(Recipe updatedRecipe)
+    {
+        await RecipeService.UpdateRecipeAsync(updatedRecipe);
+        editingRecipeId = null;
+        statusMessage = "✅ Recipe updated!";
+    }
+
+    private async Task DeleteRecipe(int recipeId)
+    {
+        await RecipeService.DeleteRecipeAsync(recipeId);
+
+        
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+        var userId = user.FindFirst(c => c.Type == "sub" || c.Type.EndsWith("nameidentifier"))?.Value;
+
+        recipes = await RecipeService.GetRecipesByUserIdAsync(userId);
+    }
+    private async Task ConfirmAndDelete(int recipeId, string recipeTitle)
+    {
+        bool confirmed = await JS.InvokeAsync<bool>("confirm", $"Are you sure you want to delete '{recipeTitle}'?");
+
+        if (confirmed)
+        {
+            await DeleteRecipe(recipeId);
+        }
+    }
+
+
+}
